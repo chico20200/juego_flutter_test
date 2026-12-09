@@ -245,15 +245,21 @@ flutter test
 
 | Pantalla de carga | Menú | Juego |
 |---|---|---|
-| ![Carga](docs/capturas/carga.png) | ![Menú](docs/capturas/menu.png) | ![Juego](docs/capturas/juego.png) |
+| <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/ae582aaa-e70e-411b-a75c-1d12cca98b8f" />
+ | <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/c9785211-96e6-4aff-a1d8-acb9a0ad19f0" />
+ | <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/5e9c8d5b-45e4-4c7f-ac5f-338661e24869" />
+ |
 
 | Nueva planta | Inventario | Logros |
 |---|---|---|
-| ![Nueva planta](docs/capturas/planta.png) | ![Inventario](docs/capturas/inventario.png) | ![Logros](docs/capturas/logros.png) |
+| <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/b103f2eb-4b60-4b85-a8b4-df784b35524e" />
+ | <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/34b7e56f-e59d-4567-874d-56cce16b8efa" />
+| <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/f392907d-ead1-49eb-959f-bd4079904364" />
+ |
 
-| Nivel 4 (obstáculos móviles) | Nivel 6 (bloque largo) |
-|---|---|
-| ![Nivel 4](docs/capturas/nivel4.png) | ![Nivel 6](docs/capturas/nivel6.png) |
+| Nivel 4 (obstáculos móviles) | 
+|---|
+| <img width="720" height="1600" alt="image" src="https://github.com/user-attachments/assets/e2f05566-9cdb-4bcd-bbf9-b6aa9585facc" /> | 
 
 ---
 
