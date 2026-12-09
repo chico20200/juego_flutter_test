@@ -1,136 +1,142 @@
-# 🎮 Gravity Ball — Flutter
+# 🌻 Gravity Garden — Flutter
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white) ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white) ![Android](https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white)
 
-Proyecto didáctico de **Desarrollo de Aplicaciones Móviles**. Aprende a utilizar los sensores de un teléfono Android mediante un videojuego desarrollado con Flutter y Dart.
-
-El objetivo es controlar una bolita inclinando el celular, recoger objetivos verdes y evitar obstáculos rojos.
+Videojuego para Android hecho con Flutter y Dart, desarrollado en la materia de **Desarrollo de Aplicaciones Móviles**. Parte del proyecto base *Gravity Ball* (Juan Pablo Zaldumbide) y lo amplía con un personaje animado, plantas medicinales, niveles y logros.
 
 ## 📚 Contenido
 
-- [Funcionalidades](#funcionalidades)
-- [Instalación](#instalación)
-- [Generar la APK](#generar-la-apk)
-- [Arquitectura](#arquitectura)
-- [Funcionamiento del sensor](#funcionamiento-del-sensor)
-- [Física del juego](#física-del-juego)
-- [Pruebas](#pruebas)
-- [Retos del taller](#retos-del-taller)
+1. [Descripción y objetivo](#1-descripción-y-objetivo)
+2. [Sensores utilizados](#2-sensores-utilizados)
+3. [Arquitectura de la solución](#3-arquitectura-de-la-solución)
+4. [Instalación y ejecución](#4-instalación-y-ejecución)
+5. [Capturas de pantalla](#5-capturas-de-pantalla)
 
-## Funcionalidades
+---
 
-| Elemento | Comportamiento |
+## 1. Descripción y objetivo
+
+Controlas a un pequeño **jardinero** inclinando el celular. Tu misión es **recolectar plantas** por todo el jardín sin chocar con los obstáculos.
+
+- Cada planta da puntos y se guarda en el **inventario**.
+- La primera vez que encuentras una especie, el juego se pausa y muestra su **ficha**: qué tipo de planta es, para qué se usa y dónde se encuentra.
+- Al recoger **5 plantas** pasas al siguiente nivel.
+- Si chocas pierdes una vida (hay 3) y el nivel se reinicia.
+
+**Objetivo didáctico:** aprender a leer los sensores del celular desde Flutter y, de paso, conocer plantas medicinales.
+
+### Niveles
+
+| Nivel | Obstáculos |
 |---|---|
-| 🟠 Bolita | Se mueve según la inclinación del dispositivo |
-| 🟢 Objetivo | Otorga 10 puntos y cambia de posición |
-| 🟥 Obstáculos | Restan una vida y devuelven la bolita al centro |
-| ❤️ Vidas | Tres por partida |
-| Bordes | Rebote con pérdida de velocidad |
-| Vibración | Retroalimentación háptica al recoger objetivos o chocar |
-| Control manual | Flechas táctiles para probar sin sensor |
-| Ciclo de vida | Pausa al salir de la aplicación |
+| 1 – 3 | Muros fijos (se pueden saltar) en distintas posiciones |
+| 4 | Bloques pequeños y lentos que van de lado a lado |
+| 5 | Bloques más grandes y rápidos |
+| 6 | Un bloque largo en el centro; las plantas aparecen al otro lado y hay que cruzarlo rápido |
 
-## Instalación
+Los obstáculos móviles (grises) **no se pueden saltar**: hay que esperar a que estén en un extremo para cruzar. Después del nivel 6 se vuelve al nivel 1 conservando los puntos.
 
-### 1. Requisitos
+### Plantas
 
-- Flutter SDK estable con Dart 3.4 o superior (dentro de la serie 3.x).
-- Android Studio, Android SDK y herramientas de plataforma.
-- Git y un dispositivo Android o emulador.
-- Plugins Flutter y Dart si se utiliza Android Studio como editor.
+| Planta | Puntos | Tipo |
+|---|---|---|
+| 🌱 Brote | 10 | Planta joven |
+| 🌷 Tulipán | 20 | Flor ornamental |
+| 🌵 Cactus | 30 | Suculenta |
+| 🌻 Girasol | 50 | Flor de semilla |
+| 🌼 Manzanilla | 25 | Medicinal |
+| 🌿 Hierbabuena | 20 | Medicinal |
+| 🪴 Sábila | 35 | Medicinal |
+| 🌸 Valeriana | 40 | Medicinal |
+| 🍃 Eucalipto | 30 | Medicinal |
+| 🌺 Flor de Jamaica | 30 | Medicinal |
+| 🏵️ Caléndula | 35 | Medicinal |
 
-Comprueba el entorno:
+> La información de las plantas es educativa y no reemplaza el consejo de un médico.
 
-```bash
-flutter doctor -v
-flutter doctor --android-licenses
+### Logros
+
+| Logro | Cómo se consigue |
+|---|---|
+| Primer brote | Recolectar la primera planta |
+| Jardinero | 200 puntos en una partida |
+| Explorador | Llegar al nivel 3 |
+| Maestro jardinero | Llegar al nivel 6 |
+| Botánico | Recolectar todas las especies |
+| Coleccionista | Recolectar 30 plantas en total |
+
+---
+
+## 2. Sensores utilizados
+
+Se usa el paquete [`sensors_plus`](https://pub.dev/packages/sensors_plus). El juego usa **un solo sensor, el acelerómetro**, para dos cosas distintas.
+
+### Acelerómetro → caminar (inclinación)
+
+El acelerómetro mide la aceleración en m/s² sobre los ejes X, Y y Z del celular, **incluida la gravedad**. Cuando el celular está casi quieto, lo único que mide es cómo se reparte la gravedad (~9.8 m/s²) entre sus ejes, y eso indica cuánto y hacia dónde está inclinado.
+
+```dart
+accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
+    .listen((e) {
+  tilt = Offset(-e.x, e.y);   // inclinación → fuerza sobre el personaje
+  ...
+});
 ```
 
-### 2. Clonar el repositorio
+| Eje | Significado | Uso en el juego |
+|---|---|---|
+| X | Izquierda / derecha del celular | Movimiento horizontal (se invierte para coincidir con la pantalla) |
+| Y | Arriba / abajo del celular | Movimiento vertical |
+| Z | Perpendicular a la pantalla | Solo se muestra en pantalla |
 
-```bash
-git clone https://github.com/jzaldumbide/flutter_gravity_ball.git
-cd flutter_gravity_ball
+Mientras más inclinado está el celular, más fuerza recibe el personaje y más rápido camina.
+
+### Acelerómetro → saltar (sacudida)
+
+Con el mismo sensor se calcula la **fuerza total** de la aceleración:
+
+```dart
+final force = sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
+if (game.running && force > 20) game.jump();
 ```
 
-### 3. Preparar el proyecto
+En reposo la fuerza es ~9.8 m/s² (la gravedad). Al **sacudir** el celular supera los 20 m/s² y el personaje salta durante 1.1 s, pasando por encima de los muros fijos.
 
-Si la carpeta `android/` ya existe, ejecuta únicamente `flutter pub get`. Si no existe, genera la configuración nativa con el SDK instalado:
+### ¿Por qué no el giroscopio?
 
-**macOS / Linux**
+El giroscopio mide **velocidad de giro**, no inclinación. Para usarlo en el movimiento habría que sumar sus valores en el tiempo, y el personaje se iría desviando. Se probó usarlo para agacharse (girar la muñeca), pero no funcionó bien y se quitó. El detalle está en [`decisiones.md`](decisiones.md).
 
-```bash
-bash preparar.sh
-```
+### Sin sensor
 
-**Windows (PowerShell)**
+Si el sensor no está disponible (por ejemplo, en un emulador), el botón 🎮 activa un **control manual** con flechas, y el botón **Saltar** reemplaza la sacudida.
 
-```powershell
-.\preparar.bat
-```
+---
 
-Si no están disponibles los scripts, el equivalente es:
+## 3. Arquitectura de la solución
 
-```bash
-flutter create --platforms=android --org ec.edu.taller --project-name flutter_gravity_ball .
-flutter pub get
-```
-
-No uses `--overwrite`: conserva los archivos Dart existentes. Abre la carpeta raíz del proyecto, no solamente `android/`, desde Android Studio o VS Code.
-
-### 4. Ejecutar en el celular
-
-1. Activa las opciones de desarrollador y la depuración USB en Android.
-2. Conecta el teléfono mediante un cable de datos y acepta la autorización de depuración.
-3. Ejecuta:
-
-```bash
-flutter devices
-flutter run
-```
-
-Si hay varios dispositivos, utiliza `flutter run -d ID_DEL_DISPOSITIVO`.
-
-Pulsa **Jugar / continuar**, inclina suavemente el teléfono y observa el movimiento. Para el emulador, activa **Control manual** y mantén pulsadas las flechas.
-
-## Generar la APK
-
-Para una prueba local:
-
-```bash
-flutter build apk --debug
-```
-
-Archivo resultante: `build/app/outputs/flutter-apk/app-debug.apk`.
-
-Para generar una compilación optimizada:
-
-```bash
-flutter build apk --release
-```
-
-Archivo resultante: `build/app/outputs/flutter-apk/app-release.apk`. Para distribución formal configura una clave de firma propia.
-
-Instala la APK de depuración con el teléfono conectado:
-
-```bash
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
-```
-
-## Arquitectura
+La lógica del juego está separada de la interfaz: `GravityGame` no sabe nada de sensores ni de widgets, por eso se puede probar con tests sin un celular.
 
 ```mermaid
 flowchart TD
-    A[Acelerómetro Android] --> B[sensors_plus]
-    B --> C[Stream de eventos]
-    M[Control manual] --> D[GamePage: inclinación]
-    C --> D
-    T[Ticker: tiempo entre cuadros] --> E[GravityGame.step]
-    D --> E
-    E --> F[Posición, velocidad, colisiones y puntaje]
+    A[Acelerómetro] --> B[sensors_plus]
+    B --> C["GamePage: inclinación y sacudida"]
+    M["Control manual / botón Saltar"] --> C
+    T[Ticker: cada cuadro] --> E[GravityGame.step]
+    C --> E
+    E --> F["Posición, obstáculos, colisiones, puntos, inventario y logros"]
     F --> G[setState]
-    G --> H[CustomPainter / Canvas]
-    F --> I[HapticFeedback]
+    G --> H["GamePainter (Canvas): jardín, obstáculos, planta y jardinero"]
+    F --> I["Fichas de plantas, avisos de logros y vibración"]
+```
+
+### Pantallas
+
+```mermaid
+flowchart LR
+    S[SplashPage<br/>pantalla de carga] --> M[MenuPage]
+    M --> J[GamePage]
+    M --> I[InventoryPage]
+    M --> L[AchievementsPage]
 ```
 
 ### Estructura del código
@@ -138,111 +144,118 @@ flowchart TD
 ```text
 flutter_gravity_ball/
 ├── lib/
-│   ├── main.dart       # Interfaz, sensores, animación y dibujo
-│   └── game.dart       # Motor y reglas del juego
+│   ├── main.dart        # Pantallas, sensores, ciclo de vida y dibujo (GamePainter)
+│   └── game.dart        # Motor: plantas, niveles, obstáculos, física y logros
 ├── test/
-│   └── game_test.dart  # Pruebas del motor
-├── android/            # Plataforma generada por Flutter
-├── pubspec.yaml        # Dependencias
-├── preparar.sh         # Preparación macOS/Linux
-├── preparar.bat        # Preparación Windows
-└── README.md
+│   ├── game_test.dart   # Pruebas del motor
+│   └── widget_test.dart # Pruebas de pantallas
+├── Especificaciones.md  # Ideas y fases del proyecto
+├── decisiones.md        # Decisiones de diseño y valores de ajuste
+└── pubspec.yaml         # Dependencias
 ```
 
-`GravityApp` configura Material 3. `GamePage` es un `StatefulWidget` que administra el sensor y el ciclo de vida. `GravityGame` separa las reglas de la interfaz. `GamePainter` dibuja el escenario utilizando `Canvas`.
-
-## Funcionamiento del sensor
-
-El proyecto utiliza [`sensors_plus`](https://pub.dev/packages/sensors_plus), declarado en `pubspec.yaml` como `^6.1.2`.
-
-El acelerómetro mide aceleración en m/s², incluyendo la componente gravitatoria. No mide directamente el ángulo de inclinación; cuando el teléfono está relativamente quieto, la gravedad proyectada sobre sus ejes permite aproximar la inclinación.
-
-```dart
-subscription = accelerometerEventStream(
-  samplingPeriod: SensorInterval.gameInterval,
-).listen((e) {
-  if (!manual) tilt = Offset(-e.x, e.y);
-});
-```
-
-| Eje | Interpretación |
+| Clase | Responsabilidad |
 |---|---|
-| X | Horizontal del dispositivo |
-| Y | Vertical del dispositivo |
-| Z | Perpendicular a la pantalla |
+| `GravityGame` | Estado y reglas: movimiento, salto, colisiones, niveles, inventario, logros |
+| `Plant` | Datos de cada planta: puntos, tipo, uso y lugar |
+| `Level` / `Obstacle` | Distribución de obstáculos; los móviles se desplazan con `sin(tiempo × velocidad)` |
+| `Achievement` | Logro con la condición que lo desbloquea |
+| `GamePage` | Lee los sensores, avanza el juego en cada cuadro y muestra el HUD |
+| `GamePainter` | Dibuja el jardín y anima al jardinero (pasos, mirada, salto con sombra) |
 
-Se invierte X para adaptar el movimiento a las coordenadas de dibujo en orientación vertical. El juego usa X e Y; Z no interviene. No requiere permiso de ubicación. Los movimientos bruscos también afectan la lectura.
+### Física
 
-La suscripción se cancela en `dispose()` y se pausa cuando la aplicación pasa a segundo plano.
-
-## Física del juego
-
-El motor utiliza integración discreta: actualiza velocidad y posición en cada cuadro, considerando el tiempo transcurrido (`dt`).
+En cada cuadro se actualiza la velocidad y la posición según el tiempo transcurrido (`dt`):
 
 ```dart
-velocity = (velocity + tilt * (95 * dt))
-    * pow(.97, dt * 60).toDouble();
-var p = ball + velocity * dt;
+velocity = (velocity + tilt * (walkForce * dt)) * pow(.97, dt * 60);
+ball = ball + velocity * dt;
 ```
 
-- `95`: factor de sensibilidad.
-- `.97`: amortiguación que simula fricción.
-- `450`: límite de velocidad en píxeles lógicos por segundo.
-- `.65`: factor de restitución al rebotar.
+- `walkForce = 70`: sensibilidad de la inclinación.
+- `.97`: fricción.
+- `maxSpeed = 320`: velocidad máxima en píxeles por segundo.
+- Rebote en los bordes con pérdida de velocidad (`.65`).
+- Colisión: se busca el punto del obstáculo más cercano al personaje y se compara la distancia con su radio.
 
-La colisión con un obstáculo rectangular se calcula buscando el punto del rectángulo más cercano al centro de la bolita y comparando la distancia con su radio. Para los objetivos circulares se compara la distancia entre centros con la suma de radios.
+---
 
-## Kotlin nativo vs. Flutter
+## 4. Instalación y ejecución
 
-| Concepto | Kotlin Android | Flutter |
-|---|---|---|
-| Lenguaje | Kotlin | Dart |
-| Sensor | SensorManager | sensors_plus |
-| Eventos | SensorEventListener | StreamSubscription |
-| Dibujo | View / Canvas | CustomPainter / Canvas |
-| Redibujado | invalidate() | setState() |
-| Ciclo de vida | onResume / onPause | WidgetsBindingObserver |
-| Vibración | Vibrator | HapticFeedback |
+### Requisitos
 
-## Pruebas
+- Flutter SDK estable (Dart 3.4 o superior).
+- Android Studio con Android SDK.
+- Un celular Android con depuración USB activada (o un emulador).
+
+```bash
+flutter doctor -v
+```
+
+### Clonar y preparar
+
+```bash
+git clone https://github.com/chico20200/juego_flutter_test.git
+cd juego_flutter_test
+flutter pub get
+```
+
+Si no existe la carpeta `android/`, genérala con `bash preparar.sh` (macOS/Linux) o `.\preparar.bat` (Windows).
+
+### Ejecutar en el celular
+
+1. Activa las **opciones de desarrollador** y la **depuración USB**.
+2. Conecta el celular por cable y acepta la autorización.
+3. Ejecuta:
+
+```bash
+flutter devices
+flutter run
+```
+
+### Cómo jugar
+
+1. Toca **Jugar** en el menú y luego **Jugar / continuar**.
+2. **Inclina** el celular para mover al jardinero.
+3. **Sacude** el celular (o toca **Saltar**) para saltar los muros fijos.
+4. Recoge 5 plantas para pasar de nivel.
+
+### Generar la APK
+
+```bash
+flutter build apk --release
+```
+
+Archivo: `build/app/outputs/flutter-apk/app-release.apk`. Para instalarla con el celular conectado:
+
+```bash
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+### Pruebas
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-Prueba también en un celular físico: inclinación en cuatro direcciones, rebotes, suma de puntos, pérdida de vidas, reinicio y pausa al cambiar de aplicación.
+---
 
-### Solución de problemas
+## 5. Capturas de pantalla
 
-| Problema | Acción |
+| Pantalla de carga | Menú | Juego |
+|---|---|---|
+| ![Carga](docs/capturas/carga.png) | ![Menú](docs/capturas/menu.png) | ![Juego](docs/capturas/juego.png) |
+
+| Nueva planta | Inventario | Logros |
+|---|---|---|
+| ![Nueva planta](docs/capturas/planta.png) | ![Inventario](docs/capturas/inventario.png) | ![Logros](docs/capturas/logros.png) |
+
+| Nivel 4 (obstáculos móviles) | Nivel 6 (bloque largo) |
 |---|---|
-| No aparece el celular | Revisar cable, autorización USB y `flutter devices` |
-| Faltan archivos Gradle | Generar `android/` siguiendo el paso 3 |
-| Dependencias sin resolver | Ejecutar `flutter pub get` y revisar `flutter doctor -v` |
-| Sensor no disponible | Activar el control manual |
-| APK no instala | Revisar versión de Android, firma y espacio disponible |
-
-## Retos del taller
-
-| Nivel | Actividad |
-|---|---|
-| Básico | Cambiar colores, radios y sensibilidad |
-| Básico | Mostrar la velocidad de la bolita |
-| Intermedio | Incorporar niveles y nuevos obstáculos |
-| Intermedio | Agregar un temporizador y dificultad progresiva |
-| Avanzado | Guardar el récord localmente y añadir calibración del sensor |
-
-**Entregable sugerido:** repositorio GitHub con el código modificado, descripción de los cambios, capturas de pantalla y video de funcionamiento en un celular.
-
-## Recursos
-
-- [Documentación de Flutter](https://docs.flutter.dev/)
-- [Dart](https://dart.dev/)
-- [sensors_plus](https://pub.dev/packages/sensors_plus)
-- [Sensores de Android](https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview)
+| ![Nivel 4](docs/capturas/nivel4.png) | ![Nivel 6](docs/capturas/nivel6.png) |
 
 ---
 
-**Autor:** Juan Pablo Zaldumbide · Material didáctico de Desarrollo de Aplicaciones Móviles.
-# juego_flutter_test
+**Autor:** Sebastian Chico · Proyecto de Desarrollo de Aplicaciones Móviles.
+Basado en *Gravity Ball* de Juan Pablo Zaldumbide.
