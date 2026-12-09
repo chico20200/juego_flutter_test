@@ -1,29 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:flutter_gravity_ball/main.dart';
 
-void main() {
-  testWidgets('Gravity app starts with a playable menu',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(const GravityApp());
+Future<void> openGame(WidgetTester tester) async {
+  await tester.pumpWidget(const GravityApp());
+  expect(find.text('Cargando...'), findsOneWidget);
+  // El juego usa un Ticker continuo, así que se avanza un tiempo fijo
+  // en lugar de usar pumpAndSettle.
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.tap(find.text('Jugar'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
 
-    expect(find.text('Gravity Ball · Flutter'), findsOneWidget);
-    expect(find.text('Gravity Ball'), findsOneWidget);
+void main() {
+  testWidgets('pasa de la pantalla de carga al menú y al juego',
+      (WidgetTester tester) async {
+    await openGame(tester);
+    expect(find.text('Nivel 1'), findsOneWidget);
     expect(find.text('Jugar / continuar'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
   });
 
   testWidgets('keeps the active game when the app loses focus',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const GravityApp());
+    await openGame(tester);
     await tester.tap(find.text('Jugar / continuar'));
     await tester.pump();
 
