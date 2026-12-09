@@ -124,13 +124,26 @@ class InventoryPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Inventario')),
       body: ListView(children: [
         for (final p in plants)
-          ListTile(
-              leading: Text(p.emoji, style: const TextStyle(fontSize: 32)),
-              title: Text(p.name),
-              subtitle: Text('${p.points} puntos cada una'),
-              trailing: Text('x${game.inventory[p.name] ?? 0}',
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold))),
+          // Las plantas aún no encontradas se muestran ocultas.
+          game.inventory.containsKey(p.name)
+              ? ListTile(
+                  leading: Text(p.emoji, style: const TextStyle(fontSize: 32)),
+                  title: Text('${p.name} · ${p.kind}'),
+                  subtitle: Text('${p.use}\n📍 ${p.place}'),
+                  isThreeLine: true,
+                  trailing: Text('x${game.inventory[p.name]}',
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.bold)))
+              : const ListTile(
+                  leading: Text('❔', style: TextStyle(fontSize: 32)),
+                  title: Text('???'),
+                  subtitle: Text('Aún no encuentras esta planta')),
+        const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+                'Información educativa: no reemplaza el consejo de un médico.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey))),
       ]));
 }
 
@@ -171,6 +184,9 @@ class _GamePageState extends State<GamePage>
   double tiltZ = 0;
   Duration? last;
   bool manual = false, sensorError = false, foreground = true;
+
+  /// Planta nueva cuya ficha se muestra con el juego en pausa.
+  Plant? discovered;
   @override
   void initState() {
     super.initState();
@@ -213,6 +229,16 @@ class _GamePageState extends State<GamePage>
     if (event == 1) HapticFeedback.selectionClick();
     if (event == -1) HapticFeedback.heavyImpact();
     if (event == 2) message('¡Nivel ${game.level + 1}!');
+    if (event == 1 || event == 2) {
+      final plant = game.collected!;
+      if (game.newSpecies) {
+        // Primera vez: se pausa y se muestra la ficha completa.
+        discovered = plant;
+        game.running = false;
+      } else {
+        message('${plant.emoji} ${plant.name}: ${plant.use}');
+      }
+    }
     for (final a in game.newAchievements) {
       message('🏆 Logro desbloqueado: $a');
     }
@@ -252,6 +278,8 @@ class _GamePageState extends State<GamePage>
   void start() {
     setState(() {
       if (game.lives == 0) game.reset(game.size);
+      discovered = null;
+      last = null;
       game.running = true;
     });
   }
@@ -263,7 +291,26 @@ class _GamePageState extends State<GamePage>
       child: Padding(
           padding: const EdgeInsets.all(10), child: Icon(icon, size: 32)));
 
+  Widget plantCard(BuildContext context, Plant p) => Center(
+      child: Card(
+          margin: const EdgeInsets.all(16),
+          child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('¡Nueva planta!'),
+                Text(p.emoji, style: const TextStyle(fontSize: 48)),
+                Text(p.name, style: Theme.of(context).textTheme.headlineSmall),
+                Text(p.kind, style: const TextStyle(color: Colors.grey)),
+                const SizedBox(height: 12),
+                Text('💊 ${p.use}', textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text('📍 ${p.place}', textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: start, child: const Text('Seguir'))
+              ]))));
+
   Widget overlay(BuildContext context) {
+    if (discovered != null) return plantCard(context, discovered!);
     final over = game.lives == 0;
     return Center(
         child: Card(
@@ -277,7 +324,8 @@ class _GamePageState extends State<GamePage>
                       over
                           ? 'Puntaje final: ${game.score}'
                           : 'Inclina el celular para moverte y recoge las plantas.\n'
-                              'Sacude el celular para saltar los obstáculos.',
+                              'Sacude el celular para saltar los muros.\n'
+                              'Los obstáculos que se mueven no se pueden saltar.',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 12),
                   FilledButton(
@@ -436,14 +484,19 @@ class GamePainter extends CustomPainter {
         }
       }
     }
-    // Obstáculos: muros de ladrillo
-    for (final r in game.obstacles) {
-      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)),
-          Paint()..color = Colors.brown.shade400);
+    // Obstáculos: muros de ladrillo (fijos) y troncos grises (móviles)
+    for (final o in game.obstacles) {
+      final shape = RRect.fromRectAndRadius(o.rect, const Radius.circular(6));
       canvas.drawRRect(
-          RRect.fromRectAndRadius(r, const Radius.circular(6)),
+          shape,
           Paint()
-            ..color = Colors.brown.shade800
+            ..color =
+                o.moving ? Colors.blueGrey.shade400 : Colors.brown.shade400);
+      canvas.drawRRect(
+          shape,
+          Paint()
+            ..color =
+                o.moving ? Colors.blueGrey.shade800 : Colors.brown.shade800
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
     }
