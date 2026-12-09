@@ -167,7 +167,6 @@ class _GamePageState extends State<GamePage>
   GravityGame get game => widget.game;
   late final Ticker ticker;
   StreamSubscription<AccelerometerEvent>? subscription;
-  StreamSubscription<GyroscopeEvent>? moveSubscription;
   Offset tilt = Offset.zero;
   double tiltZ = 0;
   Duration? last;
@@ -202,12 +201,6 @@ class _GamePageState extends State<GamePage>
         });
       }
     });
-    // Giroscopio: girar la muñeca rápido (como un volante) lo hace agacharse.
-    moveSubscription =
-        gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval)
-            .listen((e) {
-      if (!manual && game.running && e.z.abs() > 3) game.crouch();
-    }, onError: (Object e) {});
   }
 
   void tick(Duration now) {
@@ -237,12 +230,10 @@ class _GamePageState extends State<GamePage>
     foreground = state == AppLifecycleState.resumed;
     if (!foreground) {
       subscription?.pause();
-      moveSubscription?.pause();
       tilt = Offset.zero;
       tiltZ = 0;
     } else {
       if (subscription?.isPaused ?? false) subscription?.resume();
-      if (moveSubscription?.isPaused ?? false) moveSubscription?.resume();
       last = null;
     }
     if (mounted) setState(() {});
@@ -254,7 +245,6 @@ class _GamePageState extends State<GamePage>
     game.running = false;
     WidgetsBinding.instance.removeObserver(this);
     subscription?.cancel();
-    moveSubscription?.cancel();
     ticker.dispose();
     super.dispose();
   }
@@ -287,8 +277,7 @@ class _GamePageState extends State<GamePage>
                       over
                           ? 'Puntaje final: ${game.score}'
                           : 'Inclina el celular para moverte y recoge las plantas.\n'
-                              'Sacude el celular para saltar los obstáculos\n'
-                              'y gira la muñeca rápido para agacharte.',
+                              'Sacude el celular para saltar los obstáculos.',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 12),
                   FilledButton(
@@ -359,11 +348,6 @@ class _GamePageState extends State<GamePage>
                   onPressed: game.jump,
                   icon: const Icon(Icons.arrow_circle_up),
                   label: const Text('Saltar')),
-              const SizedBox(width: 12),
-              FilledButton.tonalIcon(
-                  onPressed: game.crouch,
-                  icon: const Icon(Icons.arrow_circle_down),
-                  label: const Text('Agachar')),
             ])),
         Text(
             'X: ${tilt.dx.toStringAsFixed(1)}   Y: ${tilt.dy.toStringAsFixed(1)}   Z: ${tiltZ.toStringAsFixed(1)} m/s²',
@@ -384,7 +368,7 @@ class GamePainter extends CustomPainter {
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
-  /// Personaje dibujado con figuras: camina, salta y se agacha.
+  /// Personaje dibujado con figuras: camina y salta.
   void drawPlayer(Canvas canvas) {
     final pos = game.ball;
     final lift = game.jumping
@@ -406,7 +390,6 @@ class GamePainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(pos.dx, pos.dy - lift);
-    if (game.crouching) canvas.scale(1.2, .65);
     // Pies
     final feet = Paint()..color = Colors.brown.shade700;
     canvas.drawOval(

@@ -59,7 +59,7 @@ final achievements = [
 
 /// Motor independiente del sensor y de la interfaz.
 class GravityGame {
-  static const plantsPerLevel = 5, jumpDuration = .7, crouchDuration = 1.0;
+  static const plantsPerLevel = 5, jumpDuration = .7;
   final Random random;
   GravityGame({Random? random}) : random = random ?? Random();
   Size size = Size.zero;
@@ -69,10 +69,9 @@ class GravityGame {
   int score = 0, lives = 3, level = 0, plantsInLevel = 0;
   bool running = false;
 
-  // Animación y acciones del personaje (segundos restantes).
-  double time = 0, walk = 0, jumpTime = 0, crouchTime = 0;
+  // Animación del personaje y tiempo de salto restante (segundos).
+  double time = 0, walk = 0, jumpTime = 0;
   bool get jumping => jumpTime > 0;
-  bool get crouching => crouchTime > 0;
 
   // Datos que se conservan entre partidas.
   final Map<String, int> inventory = {};
@@ -80,7 +79,7 @@ class GravityGame {
   final Set<String> unlocked = {};
   final List<String> newAchievements = [];
 
-  double get radius => crouching ? 9 : 14;
+  double get radius => 14;
   double get targetRadius => 14;
 
   void reset(Size s) {
@@ -101,17 +100,13 @@ class GravityGame {
     ];
     ball = Offset(w / 2, h / 2);
     velocity = Offset.zero;
-    jumpTime = crouchTime = 0;
+    jumpTime = 0;
     plantsInLevel = 0;
     relocate();
   }
 
   void jump() {
-    if (!jumping && !crouching) jumpTime = jumpDuration;
-  }
-
-  void crouch() {
-    if (!jumping) crouchTime = crouchDuration;
+    if (!jumping) jumpTime = jumpDuration;
   }
 
   bool hits(Offset p, double r, Rect rect) {
@@ -149,10 +144,7 @@ class GravityGame {
     if (!running || lives <= 0 || size.width < 40 || size.height < 40) return 0;
     time += dt;
     jumpTime = max(0, jumpTime - dt);
-    crouchTime = max(0, crouchTime - dt);
-    // Agachado se mueve más lento.
-    final force = crouching ? 50 : 95;
-    velocity = (velocity + tilt * (force * dt)) * pow(.97, dt * 60).toDouble();
+    velocity = (velocity + tilt * (95 * dt)) * pow(.97, dt * 60).toDouble();
     if (velocity.distance > 450) velocity = velocity / velocity.distance * 450;
     walk += velocity.distance * dt / 6;
     var p = ball + velocity * dt;
